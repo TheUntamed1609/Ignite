@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusBuddy — Smart College FAQ, Lost & Found & Map</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --lost: #ef4444;
+      --found: #10b981;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 960px;
+      height: 88vh;
+      max-height: 760px;
+      background: var(--card);
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    /* Header & Tabs */
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    header h1 { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    header p { font-size: 0.8rem; opacity: 0.9; }
+
+    .tabs { display: flex; gap: 8px; }
+    .tab-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.28); }
+    .tab-btn.active { background: #fff; color: var(--primary); }
+
+    /* Views */
+    .view { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+    .view.active { display: flex; }
+
+    /* ================= 1. CHATBOT VIEW ================= */
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      background: #f8fafc;
+    }
+
+    .msg {
+      max-width: 78%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+      line-height: 1.45;
+    }
+    .msg.bot {
+      align-self: flex-start;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 4px;
+    }
+    .msg.user {
+      align-self: flex-end;
+      background: var(--primary);
+      color: #fff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .quick-chips {
+      display: flex;
+      gap: 8px;
+      padding: 10px 20px;
+      overflow-x: auto;
+      background: #fff;
+      border-top: 1px solid var(--border);
+    }
+    .chip {
+      white-space: nowrap;
+      padding: 6px 12px;
+      border-radius: 20px;
+      background: #eff6ff;
+      color: var(--primary-dark);
+      border: 1px solid #bfdbfe;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .chip:hover { background: #dbeafe; }
+
+    .chat-input-bar {
+      display: flex;
+      gap: 10px;
+      padding: 14px 20px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+    }
+    .chat-input-bar input {
+      flex: 1;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    .chat-input-bar input:focus { border-color: var(--primary); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 0 20px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    /* ================= 2. LOST & FOUND VIEW ================= */
+    .lf-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      overflow: hidden;
+    }
+    .lf-form-panel {
+      padding: 20px;
+      border-right: 1px solid var(--border);
+      background: #f8fafc;
+      overflow-y: auto;
+    }
+    .lf-form-panel h2 { font-size: 1rem; margin-bottom: 12px; }
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      background: #fff;
+    }
+    .lf-list-panel { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .lf-search-bar { display: flex; gap: 10px; margin-bottom: 6px; }
+    .lf-search-bar input {
+      flex: 1; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;
+    }
+    .item-card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #fff;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .badge {
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #fff;
+    }
+    .badge.lost { background: var(--lost); }
+    .badge.found { background: var(--found); }
+    .item-meta { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
+
+    /* ================= 3. CAMPUS MAP VIEW ================= */
+    .map-container {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      overflow: hidden;
+    }
+    .map-sidebar {
+      padding: 20px;
+      border-right: 1px solid var(--border);
+      background: #f8fafc;
+      overflow-y: auto;
+    }
+    .loc-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: 0.2s;
+    }
+    .loc-btn:hover, .loc-btn.active { border-color: var(--primary); background: #eff6ff; color: var(--primary-dark); }
+    .directions-box {
+      margin-top: 16px;
+      padding: 12px;
+      background: #fff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .map-canvas {
+      padding: 24px;
+      background: #e2e8f0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: auto;
+    }
+    .campus-grid {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      height: 400px;
+      background: #f0fdf4;
+      border: 3px solid #94a3b8;
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 18px;
+      padding: 20px;
+    }
+    .building {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px;
+      cursor: pointer;
+      transition: 0.25s;
+      color: #334155;
+    }
+    .building.gate { background: #fef3c7; border-color: #f59e0b; }
+    .building.selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary-dark);
+      transform: scale(1.06);
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    @media (max-width: 720px) {
+      .lf-container, .map-container { grid-template-columns: 1fr; overflow-y: auto; }
+      .lf-form-panel, .map-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <div>
+      <h1>CampusBuddy</h1>
+      <p>Smart FAQ Chatbot • Lost &amp; Found • Campus Route Guide</p>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('chat', this)">💬 FAQ Chat</button>
+      <button class="tab-btn" onclick="switchTab('lostfound', this)">🔍 Lost &amp; Found</button>
+      <button class="tab-btn" onclick="switchTab('map', this)">🗺️ Campus Map</button>
+    </div>
+  </header>
+
+  <!-- 1. CHATBOT VIEW -->
+  <section id="chat" class="view active">
+    <div class="chat-messages" id="chatMessages">
+      <div class="msg bot">
+        Hello! 👋 Welcome to <strong>CampusBuddy</strong>.<br>
+        Ask me about <strong>exams, bus routes, certificates, timings</strong>, or ask about a <strong>lost item / campus location</strong>!
+      </div>
+    </div>
+
+    <div class="quick-chips">
+      <button class="chip" onclick="sendQuick('When are the exams?')">Exam Schedule</button>
+      <button class="chip" onclick="sendQuick('Tell me the bus routes')">Bus Routes</button>
+      <button class="chip" onclick="sendQuick('How to get bonafide certificate?')">Certificates</button>
+      <button class="chip" onclick="sendQuick('I lost my wallet')">I lost an item</button>
+      <button class="chip" onclick="sendQuick('Where is the library?')">Route to Library</button>
+    </div>
+
+    <div class="chat-input-bar">
+      <input type="text" id="chatInput" placeholder="Ask anything about college, lost items, or routes..." onkeypress="if(event.key==='Enter') sendMessage()" />
+      <button class="btn-primary" onclick="sendMessage()">Send</button>
+    </div>
+  </section>
+
+  <!-- 2. LOST & FOUND VIEW -->
+  <section id="lostfound" class="view">
+    <div class="lf-container">
+      <div class="lf-form-panel">
+        <h2>Post Lost / Found Item</h2>
+        <form id="lfForm" onsubmit="addItem(event)">
+          <div class="form-group">
+            <label>Type</label>
+            <select id="itemType">
+              <option value="lost">Lost (I lost this)</option>
+              <option value="found">Found (I found this)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Item Name (e.g., Gold Chain, Wallet, Record Book)</label>
+            <input type="text" id="itemName" required placeholder="e.g., Black Leather Wallet" />
+          </div>
+          <div class="form-group">
+            <label>Campus Location</label>
+            <input type="text" id="itemLocation" required placeholder="e.g., Near Canteen / Main Ground" />
+          </div>
+          <div class="form-group">
+            <label>Handover / Contact Info</label>
+            <input type="text" id="itemContact" required placeholder="e.g., Submitted at Security Gate 1" />
+          </div>
+          <button type="submit" class="btn-primary" style="width:100%; padding:10px;">Submit Report</button>
+        </form>
+      </div>
+
+      <div class="lf-list-panel">
+        <div class="lf-search-bar">
+          <input type="text" id="lfSearch" placeholder="Search lost/found items (wallet, chain, book, ID...)" oninput="renderItems()" />
+        </div>
+        <div id="lfList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. CAMPUS MAP VIEW -->
+  <section id="map" class="view">
+    <div class="map-container">
+      <div class="map-sidebar">
+        <h2 style="font-size:1rem; margin-bottom:10px;">Where do you want to go?</h2>
+        <div id="locButtons"></div>
+        <div class="directions-box" id="directionsBox">
+          <strong>📍 Route from Main Gate:</strong><br>
+          Select any building from the list or click on the campus map to see step-by-step walking directions.
+        </div>
+      </div>
+
+      <div class="map-canvas">
+        <div class="campus-grid" id="campusGrid">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // --- TAB SWITCHING ---
+  function switchTab(tabId, btn) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(tabId).classList.add('active');
+    if (btn) btn.classList.add('active');
+    else {
+      const idx = tabId === 'chat' ? 0 : tabId === 'lostfound' ? 1 : 2;
+      document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+    }
+  }
+
+  // --- 1. CHATBOT LOGIC ---
+  const faqDatabase = [
+    {
+      keywords: ['exam', 'schedule', 'timetable', 'sem', 'mid'],
+      answer: "📅 <strong>Exam Schedule:</strong> Mid-term exams start from the 15th of next month. Semester timetables are uploaded in the Exam Cell portal 2 weeks prior."
+    },
+    {
+      keywords: ['bus', 'route', 'transport', 'timing', 'morning'],
+      answer: "🚌 <strong>Bus Routes:</strong> Morning buses depart from 6:30 AM and reach campus around 8:50 AM. Return buses leave from the Bus Bay after 3:15 PM."
+    },
+    {
+      keywords: ['certificate', 'bonafide', 'tc', 'study', 'conduct'],
+      answer: "📄 <strong>Certificates:</strong> Submit a written request with your ID card copy at the <strong>Admin Office (Ground Floor, Block A)</strong>. Bonafide certificates are issued within 2 working days."
+    },
+    {
+      keywords: ['fee', 'scholarship', 'payment', 'receipt'],
+      answer: "💳 <strong>Fees & Scholarships:</strong> Tuition fee payments can be made online via the student portal or at the Accounts Counter (10:00 AM – 3:00 PM)."
+    },
+    {
+      keywords: ['lost', 'found', 'wallet', 'chain', 'book', 'id card', 'phone', 'missing'],
+      answer: "🔍 Sorry to hear that! You can check if someone already found it or post a report in our <strong>Lost & Found tab</strong>.<br><button class='chip' style='margin-top:8px' onclick=\"switchTab('lostfound')\">Open Lost & Found Hub →</button>"
+    },
+    {
+      keywords: ['where', 'route', 'map', 'direction', 'library', 'canteen', 'office', 'lab', 'freshers'],
+      answer: "🗺️ New to campus? I can show you the exact walking route from the Main Gate!<br><button class='chip' style='margin-top:8px' onclick=\"switchTab('map')\">Open Campus Map →</button>"
+    },
+    {
+      keywords: ['hi', 'hello', 'hey'],
+      answer: "Hey! 👋 How can I help you today? You can ask about exams, buses, certificates, lost items, or campus directions."
+    }
+  ];
+
+  function addChatMessage(html, sender) {
+    const box = document.getElementById('chatMessages');
+    const div = document.createElement('div');
+    div.className = `msg ${sender}`;
+    div.innerHTML = html;
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function sendQuick(text) {
+    document.getElementById('chatInput').value = text;
+    sendMessage();
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('chatInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    addChatMessage(text, 'user');
+    input.value = '';
+
+    const lower = text.toLowerCase();
+    let reply = "🤔 I didn't quite catch that. Try asking about <strong>exams, bus routes, certificates, lost items, or campus directions</strong>.";
+
+    // Smart check: if user mentions a specific lost item already in the list
+    const foundMatch = lostFoundItems.find(item =>
+      item.type === 'found' && lower.includes(item.name.toLowerCase().split(' ')[0])
+    );
+
+    if (foundMatch && (lower.includes('lost') || lower.includes('found') || lower.includes('missing'))) {
+      reply = `🎉 Good news! Someone reported finding <strong>${foundMatch.name}</strong> near <em>${foundMatch.location}</em>.<br>Details: ${foundMatch.contact}<br><button class='chip' style='margin-top:8px' onclick="switchTab('lostfound')">View in Lost & Found →</button>`;
+    } else {
+      for (const entry of faqDatabase) {
+        if (entry.keywords.some(k => lower.includes(k))) {
+          reply = entry.answer;
+          break;
+        }
+      }
+    }
+
+    setTimeout(() => addChatMessage(reply, 'bot'), 350);
+  }
+
+  // --- 2. LOST & FOUND LOGIC ---
+  let lostFoundItems = JSON.parse(localStorage.getItem('campus_lf_items')) || [
+    {
+      type: 'found',
+      name: 'Silver Chain',
+      location: 'Near Basketball Ground',
+      contact: 'Handed over to Main Gate Security Office',
+      date: 'Today'
+    },
+    {
+      type: 'found',
+      name: 'Blue Record Book (Physics)',
+      location: 'Canteen Bench 4',
+      contact: 'Available at Library Help Desk',
+      date: 'Yesterday'
+    },
+    {
+      type: 'lost',
+      name: 'Black Leather Wallet',
+      location: 'Walkway near Block B',
+      contact: 'Please hand over at Admin Office',
+      date: 'Today'
+    }
+  ];
+
+  function addItem(e) {
+    e.preventDefault();
+    const newItem = {
+      type: document.getElementById('itemType').value,
+      name: document.getElementById('itemName').value.trim(),
+      location: document.getElementById('itemLocation').value.trim(),
+      contact: document.getElementById('itemContact').value.trim(),
+      date: 'Just now'
+    };
+    lostFoundItems.unshift(newItem);
+    localStorage.setItem('campus_lf_items', JSON.stringify(lostFoundItems));
+    document.getElementById('lfForm').reset();
+    renderItems();
+  }
+
+  function renderItems() {
+    const query = document.getElementById('lfSearch').value.toLowerCase();
+    const container = document.getElementById('lfList');
+    const filtered = lostFoundItems.filter(item =>
+      item.name.toLowerCase().includes(query) ||
+      item.location.toLowerCase().includes(query) ||
+      item.type.includes(query)
+    );
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<p style="color:#64748b; font-size:0.9rem;">No matching items found.</p>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map(item => `
+      <div class="item-card">
+        <div>
+          <strong>${item.name}</strong>
+          <div class="item-meta">📍 ${item.location} • 🕒 ${item.date}</div>
+          <div class="item-meta">ℹ️ ${item.contact}</div>
+        </div>
+        <span class="badge ${item.type}">${item.type}</span>
+      </div>
+    `).join('');
+  }
+
+  // --- 3. CAMPUS MAP LOGIC ---
+  const campusPlaces = [
+    { id: 'blockA', name: 'Block A (Admin & Exam Cell)', icon: '🏢', steps: 'Enter Main Gate → Walk straight 50m → First building on your left.' },
+    { id: 'library', name: 'Central Library', icon: '📚', steps: 'Enter Main Gate → Walk straight past the fountain → Take the right turn to the glass building.' },
+    { id: 'lab', name: 'Computer & Science Labs', icon: '💻', steps: 'Enter Main Gate → Go behind Block A → 2nd Floor, Block B.' },
+    { id: 'blockB', name: 'Block B (Classrooms)', icon: '🏫', steps: 'Enter Main Gate → Walk straight 120m along the main road → Right beside the Central Courtyard.' },
+    { id: 'courtyard', name: 'Central Courtyard', icon: '🌳', steps: 'Located right in the center of campus between Block A, Block B, and the Library.' },
+    { id: 'canteen', name: 'Student Canteen', icon: '🍽️', steps: 'Enter Main Gate → Turn right near the Courtyard → Walk 40m past the notice board.' },
+    { id: 'busbay', name: 'College Bus Bay', icon: '🚌', steps: 'From Main Gate, turn immediate left inside the gate perimeter. Buses park in Route order.' },
+    { id: 'gate', name: 'Main Gate (Start)', icon: '🚪', steps: 'You are here! Security Desk (Lost & Found drop-off point) is right beside the gate.', isGate: true },
+    { id: 'ground', name: 'Sports Ground', icon: '⚽', steps: 'Walk past the Canteen toward the East boundary wall (about 3 minutes from Main Gate).' }
+  ];
+
+  function initMap() {
+    const btns = document.getElementById('locButtons');
+    const grid = document.getElementById('campusGrid');
+
+    btns.innerHTML = campusPlaces.map(p => `
+      <button class="loc-btn" id="btn-${p.id}" onclick="selectPlace('${p.id}')">${p.icon} ${p.name}</button>
+    `).join('');
+
+    grid.innerHTML = campusPlaces.map(p => `
+      <div class="building ${p.isGate ? 'gate' : ''}" id="bld-${p.id}" onclick="selectPlace('${p.id}')">
+        <div style="font-size:1.5rem; margin-bottom:4px;">${p.icon}</div>
+        <div>${p.name}</div>
+      </div>
+    `).join('');
+  }
+
+  function selectPlace(id) {
+    const place = campusPlaces.find(p => p.id === id);
+    document.querySelectorAll('.building').forEach(b => b.classList.remove('selected'));
+    document.querySelectorAll('.loc-btn').forEach(b => b.classList.remove('active'));
+
+    document.getElementById(`bld-${id}`).classList.add('selected');
+    document.getElementById(`btn-${id}`).classList.add('active');
+
+    document.getElementById('directionsBox').innerHTML = `
+      <strong>${place.icon} ${place.name}</strong><br><br>
+      <strong>Walking Route:</strong><br>${place.steps}
+    `;
+  }
+
+  // Initialize
+  renderItems();
+  initMap();
+</script>
+</body>
+</html>
